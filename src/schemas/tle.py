@@ -1,6 +1,6 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 from datetime import datetime
-from typing import List, Optional
+from typing import Annotated, List, Literal, Optional
 
 
 class TLEResponse(BaseModel):
@@ -30,6 +30,26 @@ class SatellitePosition(BaseModel):
     altitude_km: float
     speed_kmh: float
     ecef: dict
+
+
+class PositionsQuery(BaseModel):
+    norad_ids: list[Annotated[str, Field(min_length=1, max_length=5, pattern=r"^[a-zA-Z0-9]+$")]] = Field(
+        min_length=1, max_length=1000
+    )
+
+
+class PositionItem(BaseModel):
+    norad_id: str
+    latitude: FiniteFloat
+    longitude: FiniteFloat
+    altitude_km: FiniteFloat
+    speed_kmh: FiniteFloat
+
+
+class PositionsResponse(BaseModel):
+    timestamp: datetime
+    positions: list[PositionItem]
+    errors: dict[str, Literal["not_found", "missing_tle", "calculation_failed"]]
 
 
 class OrbitPathPoint(BaseModel):

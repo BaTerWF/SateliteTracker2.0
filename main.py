@@ -9,8 +9,6 @@ import logging
 from src.core.config import settings
 from src.api.v1.api import api_router
 from src.services.scheduler import scheduler
-from src.database import engine
-from src.models import Base
 
 
 # Configure logging
@@ -21,29 +19,13 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager."""
-    # Startup
-    logger.info("Starting up SatelliteTracker API")
-
-    # Create database tables if they don't exist
-    try:
-        Base.metadata.create_all(bind=engine)
-        logger.info("Database tables created/verified")
-    except Exception as e:
-        logger.error(f"Error creating database tables: {e}")
-
-    # Start the scheduler
-    try:
+    if settings.SCHEDULER_ENABLED:
         scheduler.start()
-        logger.info("Background scheduler started")
-    except Exception as e:
-        logger.error(f"Error starting scheduler: {e}")
-
-    yield
-
-    # Shutdown
-    logger.info("Shutting down SatelliteTracker API")
-    scheduler.shutdown()
-    logger.info("Background scheduler shutdown")
+    try:
+        yield
+    finally:
+        if settings.SCHEDULER_ENABLED:
+            scheduler.shutdown()
 
 
 # Create FastAPI app
@@ -52,20 +34,6 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     lifespan=lifespan
 )
-
-origins = [
-    "http://localhost:3001",
-    "http://127.0.0.1:3001",
-]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"], # Разрешаем все методы (GET, POST, PUT, DELETE)
-    allow_headers=["*"], # Разрешаем любые заголовки (включая ваш X-API-Key)
-)
-
 
 # CORS middleware
 app.add_middleware(
@@ -85,8 +53,7 @@ async def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError):
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
-            "detail": "A database error occurred. Please try again later.",
-            "error": str(exc)
+            "detail": "A database error occurred. Please try again later."
         }
     )
 

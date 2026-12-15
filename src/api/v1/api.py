@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from src.api.v1 import satellites, stations, admin
+from src.api.v1 import satellites, stations, admin, stream
 
 
 api_router = APIRouter()
@@ -24,3 +24,5 @@ api_router.include_router(
     prefix="/admin",
     tags=["admin"]
 )
+
+api_router.include_router(stream.router, tags=["positions"])

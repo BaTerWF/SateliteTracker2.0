@@ -1,94 +1,109 @@
 import { useState, useEffect, useCallback } from 'react';
 import { satellitesAPI } from '../api/satellites';
+import { usePolling } from './usePolling';
 
 export function useSatellites() {
-  const [satellites, setSatellites] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [positions, setPositions] = useState(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [stale, setStale] = useState(false);
 
-  // 1. ПЕРВОНАЧАЛЬНАЯ ЗАГРУЗКА
-  const loadSatellites = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const data = await satellitesAPI.getAll();
-
-      const satellitesWithPositions = await Promise.all(
-        data.map(async (satellite) => {
-          try {
-            // Загружаем и позицию, и орбиту сразу при старте
-            const [positionData, orbitData] = await Promise.all([
-              satellitesAPI.getPosition(satellite.norad_id),
-              satellitesAPI.getOrbit(satellite.norad_id)
-            ]);
-            
-            return {
-              ...satellite,
-              position: positionData.position,
-              latitude: positionData.latitude,
-              longitude: positionData.longitude,
-              altitude: positionData.altitude_km,
-              velocity: positionData.speed_kmh,
-              orbit_points: orbitData.points || [] // Добавляем точки орбиты!
-            };
-          } catch (err) {
-            console.warn(`Failed to load data for satellite ${satellite.norad_id}:`, err);
-            return satellite; 
-          }
-        })
-      );
-
-      setSatellites(satellitesWithPositions);
-    } catch (err) {
-      console.error('Failed to load satellites:', err);
-      setError(err.message || 'Failed to load satellites');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function loadCatalog() {
+      try {
+        const all = [];
+        let page;
+        do {
+          page = await satellitesAPI.getAll(signal, all.length, 1000);
+          all.push(...page);
+        } while (page.length === 1000 && !signal.aborted);
+        if (!signal.aborted) {
+          setCatalog(all);
+          if (!all.length) setLoading(false);
+        }
+      } catch (err) {
+        if (!signal.aborted) { setError(err.message); setLoading(false); }
+      }
     }
-  }, []);
-
-  // 2. ФОНОВОЕ ОБНОВЛЕНИЕ (ПОЛЛИНГ)
-  const updateSatellitePosition = useCallback(async (noradId) => {
-    try {
-      // ИСПОЛЬЗУЕМ noradId из аргумента функции
-      const [positionData, orbitData] = await Promise.all([
-        satellitesAPI.getPosition(noradId),
-        satellitesAPI.getOrbit(noradId)
-      ]);
-
-      setSatellites(prev =>
-        prev.map(sat =>
-          sat.norad_id === noradId
-            ? {
-                ...sat,
-                position: positionData.position,       // ИСПОЛЬЗУЕМ positionData
-                latitude: positionData.latitude,
-                longitude: positionData.longitude,
-                altitude: positionData.altitude_km,
-                velocity: positionData.speed_kmh,
-                orbit_points: orbitData.points || sat.orbit_points 
-              }
-            : sat
-        )
-      );
-
-      return positionData; // Возвращаем правильную переменную
-    } catch (err) {
-      console.error(`Failed to update position for satellite ${noradId}:`, err);
-      throw err;
-    }
+    loadCatalog();
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    loadSatellites();
-  }, [loadSatellites]);
+    if (!catalog.length) return undefined;
+    const base = new URL(import.meta.env.VITE_API_URL || 'http://localhost:8000', window.location.href);
+    base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
+    base.pathname = '/api/v1/positions/stream';
+    base.search = '';
+    base.hash = '';
+    const apiKey = import.meta.env.VITE_API_KEY || '';
+    const ids = catalog.map(s => s.norad_id);
+    let socket;
+    let timer;
+    let retry = 1000;
+    let stopped = false;
+    let pending = new Map();
 
-  return {
-    satellites,
-    loading,
-    error,
-    loadSatellites,
-    updateSatellitePosition,
-  };
+    function connect() {
+      socket = new WebSocket(base.href);
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ api_key: apiKey, norad_ids: ids }));
+      };
+      socket.onmessage = event => {
+        try {
+          const data = JSON.parse(event.data);
+          if (!Array.isArray(data.positions) || !Array.isArray(data.norad_ids)) throw new Error('Invalid response');
+          data.positions.forEach(p => pending.set(p.norad_id, {
+            latitude: p.latitude, longitude: p.longitude,
+            altitude: p.altitude_km, velocity: p.speed_kmh,
+          }));
+          if (data.final_chunk) {
+            setPositions(pending);
+            pending = new Map();
+            retry = 1000;
+            setLoading(false);
+            setStale(false);
+          }
+        } catch {
+          socket.close();
+        }
+      };
+      socket.onclose = () => {
+        if (stopped) return;
+        pending = new Map();
+        setLoading(false);
+        setStale(true);
+        timer = setTimeout(connect, retry);
+        retry = Math.min(retry * 2, 30000);
+      };
+      socket.onerror = () => socket.close();
+    }
+    connect();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      socket?.close();
+    };
+  }, [catalog]);
+
+  const satellites = catalog.map(sat => ({ ...sat, ...positions.get(sat.norad_id) }));
+  return { satellites, loading, error, stale };
+}
+
+export function useSelectedOrbit(id) {
+  const [orbit, setOrbit] = useState(null);
+  const refresh = useCallback(async signal => {
+    try {
+      const data = await satellitesAPI.getOrbit(id, signal);
+      if (!signal.aborted) setOrbit({ id, points: data.points });
+    } catch {
+      if (!signal.aborted) setOrbit(null);
+    }
+  }, [id]);
+
+  usePolling(refresh, 60000, Boolean(id));
+  return orbit?.id === id ? orbit?.points : null;
 }

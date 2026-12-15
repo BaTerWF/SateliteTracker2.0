@@ -1,0 +1,355 @@
+{
+  "nodes": [
+    {
+      "id": "api_setup_api",
+      "label": "SatelliteTracker API setup",
+      "file_type": "document",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "api_setup_authentication",
+      "label": "API key authentication",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": "L39",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "api_setup_celestrak",
+      "label": "Celestrak satellite import",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": "L52",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "api_setup_satellite_endpoints",
+      "label": "Satellite endpoints",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": "L101",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "api_setup_station_endpoints",
+      "label": "Observer station endpoints",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": "L113",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "api_setup_admin_endpoints",
+      "label": "API key administration",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": "L122",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "api_setup_scheduler",
+      "label": "Scheduled TLE updates",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": "L132",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "api_setup_deployment",
+      "label": "Production deployment",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": "L207",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "readme_project",
+      "label": "SateliteTracker2.0",
+      "file_type": "document",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/README.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_readme_frontend",
+      "label": "Satellite Tracker 3D frontend",
+      "file_type": "document",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_readme_visualization",
+      "label": "3D Earth and satellite visualization",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": "L99",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_readme_api",
+      "label": "Frontend REST API integration",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": "L76",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_readme_textures",
+      "label": "Earth textures",
+      "file_type": "concept",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": "L51",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_index_entry",
+      "label": "Frontend HTML entry",
+      "file_type": "document",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/index.html",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_public_textures_8k_earth_daymap_earth",
+      "label": "Earth day color map",
+      "file_type": "image",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/public/textures/8k_earth_daymap.jpg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_public_textures_8k_earth_normal_map_earth",
+      "label": "Earth surface normal map",
+      "file_type": "image",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/public/textures/8k_earth_normal_map.jpeg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "frontend_public_textures_8k_earth_specular_map_earth",
+      "label": "Earth land and ocean specular map",
+      "file_type": "image",
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/public/textures/8k_earth_specular_map.jpeg",
+      "source_location": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "api_setup_api",
+      "target": "api_setup_authentication",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "api_setup_api",
+      "target": "api_setup_celestrak",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "api_setup_api",
+      "target": "api_setup_satellite_endpoints",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "api_setup_api",
+      "target": "api_setup_station_endpoints",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "api_setup_api",
+      "target": "api_setup_admin_endpoints",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "api_setup_api",
+      "target": "api_setup_scheduler",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "api_setup_api",
+      "target": "api_setup_deployment",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_readme_frontend",
+      "target": "frontend_readme_visualization",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_readme_frontend",
+      "target": "frontend_readme_api",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_readme_frontend",
+      "target": "frontend_readme_textures",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_readme_api",
+      "target": "api_setup_api",
+      "relation": "semantically_similar_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_index_entry",
+      "target": "frontend_readme_frontend",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/index.html",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_readme_textures",
+      "target": "frontend_public_textures_8k_earth_daymap_earth",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_readme_textures",
+      "target": "frontend_public_textures_8k_earth_normal_map_earth",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": null,
+      "weight": 1.0
+    },
+    {
+      "source": "frontend_readme_textures",
+      "target": "frontend_public_textures_8k_earth_specular_map_earth",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md",
+      "source_location": null,
+      "weight": 1.0
+    }
+  ],
+  "hyperedges": [],
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "coverage": {
+    "/Users/artemijvasilev/SateliteTracker2.0/API_SETUP.md": 233,
+    "/Users/artemijvasilev/SateliteTracker2.0/README.md": 1,
+    "/Users/artemijvasilev/SateliteTracker2.0/frontend/README.md": 114,
+    "/Users/artemijvasilev/SateliteTracker2.0/frontend/index.html": 13,
+    "/Users/artemijvasilev/SateliteTracker2.0/frontend/public/textures/8k_earth_daymap.jpg": 1,
+    "/Users/artemijvasilev/SateliteTracker2.0/frontend/public/textures/8k_earth_normal_map.jpeg": 1,
+    "/Users/artemijvasilev/SateliteTracker2.0/frontend/public/textures/8k_earth_specular_map.jpeg": 1
+  }
+}

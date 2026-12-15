@@ -2,7 +2,10 @@ import apiClient from './client';
 
 export const satellitesAPI = {
   // Get all satellites
-  getAll: () => apiClient.get('/api/v1/satellites/'),
+  getAll: (signal, skip = 0, limit = 1000) => apiClient.get('/api/v1/satellites/', { signal, params: { skip, limit } }),
+
+  getPositions: (ids, signal) =>
+    apiClient.post('/api/v1/satellites/positions', { norad_ids: ids }, { signal, timeout: 15000 }),
 
   // Get single satellite
   getById: (id) => apiClient.get(`/api/v1/satellites/${id}`),
@@ -10,7 +13,7 @@ export const satellitesAPI = {
   // Get satellite position
   getPosition: (id) => apiClient.get(`/api/v1/satellites/${id}/position`),
 
-  getOrbit: (id) => apiClient.get(`/api/v1/satellites/${id}/orbit`),
+  getOrbit: (id, signal) => apiClient.get(`/api/v1/satellites/${id}/orbit`, { signal, timeout: 15000 }),
 
   // Create satellite
   create: (data) => apiClient.post('/api/v1/satellites', data),

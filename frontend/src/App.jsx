@@ -4,13 +4,14 @@ import Scene from './components/3d/Scene';
 import Sidebar from './components/ui/Sidebar';
 import SatelliteInfo from './components/ui/SatelliteInfo';
 import Loader from './components/ui/Loader';
-import { useSatellites } from './hooks/useSatellites';
-import { usePolling } from './hooks/usePolling';
+import { useSatellites, useSelectedOrbit } from './hooks/useSatellites';
 import './App.css';
 
 function App() {
-  const { satellites, loading, error, updateSatellitePosition } = useSatellites();
-  const [selectedSatellite, setSelectedSatellite] = useState(null);
+  const { satellites, loading, error, stale } = useSatellites();
+  const [selectedId, setSelectedId] = useState(null);
+  const selectedSatellite = satellites.find(sat => sat.norad_id === selectedId);
+  const orbitPoints = useSelectedOrbit(selectedId);
   const [textures, setTextures] = useState({});
   const texturesLoaded = useRef(false);
 
@@ -42,26 +43,8 @@ function App() {
     loadTextures();
   }, []);
 
-  // Poll for satellite position updates every 5 seconds
-  usePolling(
-    () => {
-      satellites.forEach((satellite) => {
-        updateSatellitePosition(satellite.norad_id).catch((err) => {
-          console.warn(`Failed to update satellite ${satellite.norad_id}:`, err);
-        });
-      });
-    },
-    5000,
-    !loading && satellites.length > 0
-  );
-
-  const handleSatelliteClick = (satellite) => {
-    setSelectedSatellite(satellite);
-  };
-
-  const handleCloseInfo = () => {
-    setSelectedSatellite(null);
-  };
+  const handleSatelliteClick = satellite => setSelectedId(satellite.norad_id);
+  const handleCloseInfo = () => setSelectedId(null);
 
   if (loading && !texturesLoaded.current) {
     return <Loader message="Loading Earth textures..." />;
@@ -82,6 +65,8 @@ function App() {
       {/* 3D Scene */}
       <Scene
         satellites={satellites}
+        selectedId={selectedId}
+        orbitPoints={orbitPoints}
         textures={textures}
         onSatelliteClick={handleSatelliteClick}
       />
@@ -100,7 +85,7 @@ function App() {
         />
       )}
 
-      {/* Loading indicator for initial data load */}
+      {stale && <div className="loading-indicator">Position updates interrupted. Retrying…</div>}
       {loading && (
         <div className="loading-indicator">Loading satellite data...</div>
       )}
