@@ -16,4 +16,6 @@ dependencies = [
     "pydantic-settings>=2.0.0",
     "apscheduler>=3.10.0",
     "passlib[bcrypt]>=1.7.4",
+    "psycopg[binary]>=3.2",
+    "redis>=5,<7",
 ]

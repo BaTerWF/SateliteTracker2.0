@@ -1,10 +1,12 @@
 from pydantic import BaseModel, ConfigDict
 from datetime import datetime
+from typing import Literal
 
 
 class APIKeyBase(BaseModel):
     """Base API key schema."""
     name: str
+    role: Literal["viewer", "operator", "admin"] = "viewer"
 
 
 class APIKeyCreate(APIKeyBase):
@@ -27,5 +29,6 @@ class APIKeyCreateResponse(BaseModel):
     id: int
     key: str
     name: str
+    role: Literal["viewer", "operator", "admin"] = "viewer"
     is_active: bool
     created_at: datetime

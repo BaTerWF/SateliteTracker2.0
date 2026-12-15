@@ -1,33 +1,19 @@
-from fastapi import Depends
-from sqlalchemy.orm import Session
-from typing import Generator
+from fastapi import Depends, HTTPException
 
-from src.database import SessionLocal
-from src.core.security import get_api_key
-
-
-def get_db() -> Generator[Session, None, None]:
-    """
-    Dependency that provides a database session.
-
-    Yields:
-        Database session
-    """
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+from src.core.security import get_active_key
+from src.database import get_db
+from src.models import APIKey
 
 
-async def get_current_api_key(api_key: str = Depends(get_api_key)) -> str:
-    """
-    Dependency that validates and returns the current API key.
+def require_roles(*roles: str):
+    def authorize(key: APIKey = Depends(get_active_key)) -> str:
+        if key.role not in roles:
+            raise HTTPException(status_code=403, detail="Insufficient permissions")
+        return key.key
 
-    Args:
-        api_key: Validated API key from security dependency
+    return authorize
 
-    Returns:
-        The API key string
-    """
-    return api_key
+
+get_current_api_key = require_roles("viewer", "operator", "admin")
+require_operator = require_roles("operator", "admin")
+require_admin = require_roles("admin")

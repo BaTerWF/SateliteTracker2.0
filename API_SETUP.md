@@ -13,8 +13,19 @@ uv sync
 ### 2. Run Setup Script
 This creates database tables and an initial API key:
 ```bash
-python setup_api.py
+uv run python setup_api.py
 ```
+
+The setup command applies Alembic migrations and prints a new administrator key only
+when there is no active administrator. Run it in a trusted terminal. Keep this key
+out of Vite and Git. Existing keys migrate to read-only access.
+
+### Docker Compose
+
+Run `docker compose up -d --build` then `docker compose exec backend python setup_api.py`
+to bootstrap the first administrator. The backend runs migrations on startup.
+The named volume stores `/app/data/satellites.db`. Local and container databases
+are independent. Back up any old container's `/app/satellites.db` before recreating it.
 
 ### 3. Start the Server
 ```bash
@@ -39,6 +50,17 @@ Once the server is running, visit:
 ## Authentication
 
 All endpoints (except root and health check) require an API key via the `X-API-Key` header.
+
+| Role | Permissions |
+|---|---|
+| viewer | Read satellites, positions, orbits and stations |
+| operator | Viewer permissions plus satellite import, TLE updates and station creation |
+| admin | Operator permissions plus deletion and API key management |
+
+Create a key with `POST /api/v1/admin/api-keys` using an administrator header and
+`{"name":"web","role":"viewer"}`. The default role is viewer. Only use a viewer
+key in `frontend/.env` as `VITE_API_KEY` and rebuild the frontend after changes.
+Browser users can read this key.
 
 ### Example Request
 ```bash
@@ -99,10 +121,20 @@ curl -X POST "http://localhost:8000/api/v1/stations/" \
 | GET | `/api/v1/satellites/` | List all satellites |
 | GET | `/api/v1/satellites/{norad_id}` | Get satellite details |
 | PUT | `/api/v1/satellites/{norad_id}` | Update TLE from Celestrak |
+| POST | `/api/v1/satellites/positions` | Read current positions in one batch (viewer or higher) |
 | GET | `/api/v1/satellites/{norad_id}/position` | Get current position |
 | GET | `/api/v1/satellites/{norad_id}/orbit` | Get orbit path |
 | GET | `/api/v1/satellites/{norad_id}/tle/history` | Get TLE history |
 | DELETE | `/api/v1/satellites/{norad_id}` | Delete satellite |
+
+### Batch positions
+
+Send `{"norad_ids":["25544","20580"]}` to `POST /api/v1/satellites/positions`.
+Supply 1–1000 string IDs. Repeated IDs are evaluated once, in first occurrence order.
+The response contains a shared UTC `timestamp`, a `positions` array with `norad_id`,
+`latitude`, `longitude`, `altitude_km` and `speed_kmh`, and an `errors` object keyed
+by failed IDs. A valid batch returns HTTP 200 even if an individual ID fails
+with `not_found`, `missing_tle` or `calculation_failed`.
 
 ### Stations
 | Method | Endpoint | Description |
@@ -121,36 +153,18 @@ curl -X POST "http://localhost:8000/api/v1/stations/" \
 
 ## Background Tasks
 
-The API includes a scheduler for automatic TLE updates:
+Compose runs the scheduler in a dedicated worker. Keep one worker instance.
+For a local API-only launch, set `SCHEDULER_ENABLED=true` to run it in the API process.
+The daily job at `TLE_UPDATE_TIME=00:00` UTC fetches `TLE_UPDATE_GROUP=active`
+once. Only matching satellites already in the database are refreshed. Import
+a group first on a new installation. Satellites outside that group need a
+separate manual update.
 
-- **Default Schedule**: Daily at 00:00 UTC
-- **Configured in**: `src/core/config.py`
-- **Implementation**: `src/services/scheduler.py`
+## Database migrations
 
-To modify the schedule, edit `src/core/config.py`:
-
-```python
-TLE_UPDATE_INTERVAL_HOURS: int = 24  # Update interval
-TLE_UPDATE_TIME: str = "00:00"      # Update time (UTC)
-```
-
-## Common Issues
-
-### Database Migration Issues
-If you encounter database migration issues:
-
-```bash
-# Drop and recreate database
-rm satellites.db
-python setup_api.py
-```
-
-### Port Already in Use
-If port 8000 is in use:
-
-```bash
-uvicorn main:app --port 8080 --reload
-```
+Back up the database before upgrading. Run `uv run alembic upgrade head`.
+If the unique index fails, inspect duplicate satellite and epoch pairs before
+retrying. The migration does not discard history.
 
 ### CORS Issues
 To allow additional origins, edit `src/core/config.py`:
@@ -211,14 +225,14 @@ curl -H "X-API-Key: your-key" http://localhost:8000/api/v1/satellites/
 
 For production deployment:
 
-1. **Use a production WSGI server**:
+1. **Use an ASGI server**:
    ```bash
-   gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker
+   uvicorn main:app --workers 1
    ```
 
 2. **Set environment variables**:
    ```bash
-   export DATABASE_URL=postgresql://user:pass@host/db
+   export DATABASE_URL=sqlite:////app/data/satellites.db
    export CORS_ORIGINS=["https://your-domain.com"]
    ```
 
@@ -231,3 +245,52 @@ For production deployment:
 ## License
 
 Your project license here.
+
+## Backend architecture
+
+- `src/api` handles HTTP requests and response validation.
+- `src/services` coordinates use cases, including TLE imports and scheduled refreshes.
+- `src/domain` contains orbital calculations and TLE parsing.
+- `src/repositories` contains database access for satellites, stations, API keys and TLEs.
+- `src/infrastructure/celestrak.py` owns HTTP communication with CelesTrak.
+- `src/services/scheduler.py` registers the refresh job.
+
+The manual import commits individual records, so an import may be partially saved if a later record fails.
+
+## Scaling configuration
+
+The default Compose deployment stores SQLite in `backend-data`. The `worker`
+service runs the scheduler as a separate process. Keep exactly one worker replica.
+The API has `SCHEDULER_ENABLED=false` and may be scaled independently after
+removing the fixed container name and accounting for SQLite write contention.
+
+For a new PostgreSQL deployment, set `POSTGRES_PASSWORD` to a URL-safe value
+and run `docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d --build`.
+PostgreSQL uses a separate `postgres-data` volume. The existing SQLite volume
+is never migrated or deleted automatically. Create the first admin key with
+`docker compose exec backend python setup_api.py` on a fresh PostgreSQL database.
+
+To copy an existing SQLite database, stop the backend and worker so SQLite is
+not being written, back it up, start PostgreSQL and apply Alembic migrations
+to the empty destination. With both database files accessible in a trusted
+one-off environment, run `DATABASE_URL=postgresql+psycopg://... python -m scripts.copy_sqlite_to_postgres /path/to/satellites.db`.
+The destination must be empty and already migrated. The copy includes API keys,
+TLE history and stations and aborts if any target table contains data. Check
+counts and authentication before switching clients. Avoid copying secrets into
+shell history. The SQLite backup remains the rollback source.
+
+Position calculations use Redis as a shared, short-lived cache in Compose. Keys
+include both TLE lines and the five-second UTC interval. Redis runs on the private
+Compose network, has a 128 MB eviction limit, and stores entries for 15 seconds.
+If Redis is unavailable, the API calculates locally and retries Redis on later
+requests. For local API execution, set `REDIS_URL=redis://localhost:6379/0` to
+use Redis. If unset, only the bounded per-process cache is used.
+
+`/api/v1/positions/stream` is a WebSocket endpoint. Immediately after connecting,
+send a JSON object such as `{"api_key":"YOUR_KEY","norad_ids":["25544"]}`.
+Subscriptions accept 1–20000 identifiers. The server sends chunks of up to
+1000 positions every five seconds. Each message contains `norad_ids` and a
+`final_chunk` flag, in addition to the batch endpoint response fields. The key
+is revalidated on each update, and browser origins must match `CORS_ORIGINS`.
+Use TLS (`wss://`) outside a trusted local connection. The frontend reconnects
+with backoff when the connection is lost. Catalog and orbit requests still use HTTP.

@@ -10,9 +10,9 @@ from src.database import SessionLocal
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
-def get_api_key(
+def get_active_key(
     api_key: Optional[str] = Security(api_key_header),
-) -> str:
+) -> APIKey:
     """Validate API key from X-API-Key header."""
     if api_key is None:
         raise HTTPException(
@@ -28,7 +28,7 @@ def get_api_key(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid or inactive API key.",
             )
-        return api_key
+        return key_obj
     finally:
         db.close()
 

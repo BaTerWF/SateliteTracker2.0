@@ -17,6 +17,7 @@ export default function SatelliteInfo({ satellite, onClose }) {
           <span className="value">{satellite.norad_id}</span>
         </div>
 
+        {satellite.latitude === undefined ? <p>Position unavailable</p> : <>
         <div className="detail-row">
           <span className="label">Latitude:</span>
           <span className="value">{satellite.latitude?.toFixed(4)}°</span>
@@ -38,6 +39,8 @@ export default function SatelliteInfo({ satellite, onClose }) {
             <span className="value">{satellite.velocity.toFixed(2)} km/h</span>
           </div>
         )}
+
+        </>}
 
         {satellite.type && (
           <div className="detail-row">

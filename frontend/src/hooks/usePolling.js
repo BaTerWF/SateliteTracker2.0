@@ -1,37 +1,21 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect } from 'react';
 
-export function usePolling(callback, interval = 5000, isActive = true) {
-  const timeoutRef = useRef(null);
-  const callbackRef = useRef(callback);
-
-  // Keep callback ref updated
+// Pass a stable callback. Changing it cancels the previous request and starts a new cycle.
+export function usePolling(callback, interval, enabled) {
   useEffect(() => {
-    callbackRef.current = callback;
-  }, [callback]);
+    if (!enabled) return;
+    const controller = new AbortController();
+    let timer;
 
-  const poll = useCallback(() => {
-    if (!isActive) return;
-
-    callbackRef.current();
-
-    if (isActive) {
-      timeoutRef.current = setTimeout(poll, interval);
+    async function poll() {
+      await callback(controller.signal);
+      if (!controller.signal.aborted) timer = setTimeout(poll, interval);
     }
-  }, [interval, isActive]);
 
-  useEffect(() => {
-    if (!isActive) return;
-
-    // Start polling
     poll();
-
-    // Cleanup
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      controller.abort();
+      clearTimeout(timer);
     };
-  }, [poll, isActive]);
-
-  return { timeoutRef };
+  }, [callback, interval, enabled]);
 }

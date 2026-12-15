@@ -1,22 +1,11 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Stars } from '@react-three/drei';
-import { useState, useCallback } from 'react';
 import Earth from './Earth';
-import Satellite from './Satellite';
+import SatelliteInstances from './SatelliteInstances';
 import OrbitPath from './OrbitPath';
 // ИМПОРТИРУЕМ ФУНКЦИЮ (проверьте правильность пути к файлу)
-import { llaToThree } from '../../utils/coordinates';
 
-export default function Scene({ satellites, textures, onSatelliteClick }) {
-  const [selectedSatellite, setSelectedSatellite] = useState(null);
-
-  const handleSatelliteClick = useCallback((satellite) => {
-    setSelectedSatellite(satellite);
-    if (onSatelliteClick) {
-      onSatelliteClick(satellite);
-    }
-  }, [onSatelliteClick]);
-
+export default function Scene({ satellites, textures, selectedId, orbitPoints, onSatelliteClick }) {
   return (
     <Canvas
       camera={{ position: [3, 2, 3], fov: 45 }}
@@ -29,28 +18,8 @@ export default function Scene({ satellites, textures, onSatelliteClick }) {
       
       <Earth textures={textures} />
 
-      {satellites.map((satellite) => (
-        <group key={satellite.norad_id}>
-          
-          {satellite.orbit_points && (
-            <OrbitPath orbitPoints={satellite.orbit_points} />
-          )}
-
-          {/* ИСПРАВЛЕНО: Используем LLA (Широту, Долготу, Высоту) вместо ECEF */}
-          {satellite.latitude !== undefined && satellite.longitude !== undefined && (
-            <Satellite
-              // Вызываем ту же функцию, что и для точек орбиты
-              position={llaToThree(
-                satellite.latitude, 
-                satellite.longitude, 
-                satellite.altitude
-              )}
-              onClick={() => handleSatelliteClick(satellite)}
-              color={selectedSatellite?.norad_id === satellite.norad_id ? '#ff0000' : '#ff6600'}
-            />
-          )}
-        </group>
-      ))}
+      {orbitPoints && <OrbitPath orbitPoints={orbitPoints} />}
+      <SatelliteInstances satellites={satellites} selectedId={selectedId} onSatelliteClick={onSatelliteClick} />
 
       <OrbitControls
         enableZoom={true}

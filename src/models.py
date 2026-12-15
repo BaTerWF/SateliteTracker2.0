@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Optional
-from sqlalchemy import Integer, String, DateTime, Float, ForeignKey, Boolean
+from sqlalchemy import Integer, String, DateTime, Float, ForeignKey, Boolean, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
 
@@ -9,7 +9,7 @@ class Satellite(Base):
     __tablename__ = 'satellites'
 
     # Уникальный номер спутника по каталогу NORAD
-    norad_id: Mapped[int] = mapped_column(String(5), primary_key=True) 
+    norad_id: Mapped[str] = mapped_column(String(5), primary_key=True)
 
     # Название спутника (например, "ISS (ZARYA)")
     name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -25,11 +25,12 @@ class Satellite(Base):
 
 class TLE_Data(Base):
     __tablename__ = 'tle_data'
+    __table_args__ = (Index("uq_tle_satellite_epoch", "satellite_id", "epoch", unique=True),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     
     # Импортировали и применили ForeignKey
-    satellite_id: Mapped[int] = mapped_column(String(5), ForeignKey('satellites.norad_id', ondelete="CASCADE"))
+    satellite_id: Mapped[str] = mapped_column(String(5), ForeignKey('satellites.norad_id', ondelete="CASCADE"))
     
     # Время эпохи
     epoch: Mapped[datetime] = mapped_column(DateTime, nullable=False)
@@ -83,5 +84,6 @@ class APIKey(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     key: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    role: Mapped[str] = mapped_column(String(16), default="viewer", server_default="viewer")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

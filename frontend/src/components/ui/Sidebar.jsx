@@ -4,6 +4,7 @@ import './Sidebar.css';
 export default function Sidebar({ satellites, onSatelliteSelect }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState('all');
+  const [shown, setShown] = useState(100);
 
   // Filter satellites based on search and type
   const filteredSatellites = satellites.filter(satellite => {
@@ -22,7 +23,7 @@ export default function Sidebar({ satellites, onSatelliteSelect }) {
           type="text"
           placeholder="Search satellites..."
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => (setSearchQuery(e.target.value), setShown(100))}
           className="search-input"
         />
       </div>
@@ -35,7 +36,7 @@ export default function Sidebar({ satellites, onSatelliteSelect }) {
         <select
           id="filter-select"
           value={filterType}
-          onChange={(e) => setFilterType(e.target.value)}
+          onChange={(e) => (setFilterType(e.target.value), setShown(100))}
           className="filter-select"
         >
           <option value="all">All Types</option>
@@ -51,7 +52,7 @@ export default function Sidebar({ satellites, onSatelliteSelect }) {
         {filteredSatellites.length === 0 ? (
           <p className="no-results">No satellites found</p>
         ) : (
-          filteredSatellites.map(satellite => (
+          filteredSatellites.slice(0, shown).map(satellite => (
             <div
               key={satellite.norad_id}
               className="satellite-item"
@@ -64,6 +65,7 @@ export default function Sidebar({ satellites, onSatelliteSelect }) {
         )}
       </div>
 
+      {shown < filteredSatellites.length && <button onClick={() => setShown(n => n + 100)}>Show more</button>}
       {/* Stats */}
       <div className="sidebar-stats">
         <div className="stat-item">
