@@ -3,7 +3,7 @@ WORKDIR /app
 RUN pip install --no-cache-dir uv
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
-ENV PATH="/app/.venv/bin:$PATH" DATABASE_URL=sqlite:////app/data/satellites.db
+ENV PATH="/app/.venv/bin:$PATH"
 COPY alembic.ini main.py setup_api.py ./
 COPY migrations migrations
 COPY src src

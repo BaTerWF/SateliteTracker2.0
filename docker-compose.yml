@@ -1,30 +1,17 @@
 services:
-  backend:
-    build:
-      context: ./
-      dockerfile: Dockerfile
-    container_name: satellite-backend
-    ports:
-      - "8000:8000"
+  db:
+    image: postgres:16-alpine
     environment:
-      - PYTHONUNBUFFERED=1
-      - CORS_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000"]
-      - DATABASE_URL=sqlite:////app/data/satellites.db
-      - SCHEDULER_ENABLED=false
-      - REDIS_URL=redis://redis:6379/0
-      - TLE_UPDATE_TIME=00:00
-      - TLE_UPDATE_GROUP=active
+      POSTGRES_DB: satellite
+      POSTGRES_USER: satellite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment or .env}
     volumes:
-      - backend-data:/app/data
-    depends_on:
-      redis:
-        condition: service_healthy
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U satellite -d satellite"]
+      interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 10s
+      retries: 20
     restart: unless-stopped
 
   redis:
@@ -37,17 +24,40 @@ services:
       retries: 10
     restart: unless-stopped
 
+  backend:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+      DATABASE_URL: postgresql+psycopg://satellite:${POSTGRES_PASSWORD}@db:5432/satellite
+      SCHEDULER_ENABLED: "false"
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
   worker:
     build:
       context: ./
       dockerfile: Dockerfile
     command: ["python", "-m", "src.worker"]
     environment:
-      - DATABASE_URL=sqlite:////app/data/satellites.db
-      - TLE_UPDATE_TIME=00:00
-      - TLE_UPDATE_GROUP=active
-    volumes:
-      - backend-data:/app/data
+      DATABASE_URL: postgresql+psycopg://satellite:${POSTGRES_PASSWORD}@db:5432/satellite
+      TLE_UPDATE_TIME: "00:00"
+      TLE_UPDATE_GROUP: active
     depends_on:
       backend:
         condition: service_healthy
@@ -58,8 +68,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - VITE_API_URL=http://localhost:8000
-    container_name: satellite-frontend
+        VITE_API_URL: http://localhost:8000
     ports:
       - "3000:80"
     depends_on:
@@ -67,5 +76,26 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  migrate-sqlite:
+    profiles: [migration]
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    command: ["python", "-m", "scripts.copy_sqlite_to_postgres", "/legacy/satellites.db", "--preserve-api-keys"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://satellite:${POSTGRES_PASSWORD}@db:5432/satellite
+    volumes:
+      - type: bind
+        source: ${SQLITE_SOURCE:-./satellites.db}
+        target: /legacy/satellites.db
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: "no"
+
 volumes:
+  postgres-data:
   backend-data:

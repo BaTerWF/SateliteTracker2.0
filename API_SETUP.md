@@ -22,10 +22,14 @@ out of Vite and Git. Existing keys migrate to read-only access.
 
 ### Docker Compose
 
-Run `docker compose up -d --build` then `docker compose exec backend python setup_api.py`
-to bootstrap the first administrator. The backend runs migrations on startup.
-The named volume stores `/app/data/satellites.db`. Local and container databases
-are independent. Back up any old container's `/app/satellites.db` before recreating it.
+Set `POSTGRES_PASSWORD` to a URL-safe value in the environment or a local `.env`
+file, then run `docker compose up -d --build`. PostgreSQL stores data in the
+`postgres-data` volume. The backend runs schema migrations on startup. For a
+new empty database, run `docker compose exec backend python setup_api.py` to
+create the first administrator key.
+
+For data from an earlier SQLite deployment, follow the migration instructions
+below before creating any keys in PostgreSQL.
 
 ### 3. Start the Server
 ```bash
@@ -183,7 +187,7 @@ Environment variables (optional):
 ```bash
 # Create .env file
 echo "TLE_UPDATE_TIME=02:00" > .env
-echo "DATABASE_URL=sqlite:///custom.db" >> .env
+echo "DATABASE_URL=postgresql+psycopg://satellite:password@localhost:5432/satellite" >> .env
 ```
 
 ## Development
@@ -232,7 +236,7 @@ For production deployment:
 
 2. **Set environment variables**:
    ```bash
-   export DATABASE_URL=sqlite:////app/data/satellites.db
+   export DATABASE_URL=postgresql+psycopg://satellite:password@localhost:5432/satellite
    export CORS_ORIGINS=["https://your-domain.com"]
    ```
 
@@ -259,25 +263,30 @@ The manual import commits individual records, so an import may be partially save
 
 ## Scaling configuration
 
-The default Compose deployment stores SQLite in `backend-data`. The `worker`
-service runs the scheduler as a separate process. Keep exactly one worker replica.
-The API has `SCHEDULER_ENABLED=false` and may be scaled independently after
-removing the fixed container name and accounting for SQLite write contention.
+Compose uses PostgreSQL, Redis and one separate worker for scheduled updates.
+Keep exactly one worker replica. The API has `SCHEDULER_ENABLED=false` and may
+be scaled independently. SQLite remains supported for local development and
+migration, and the tests use an in-memory SQLite database.
 
-For a new PostgreSQL deployment, set `POSTGRES_PASSWORD` to a URL-safe value
-and run `docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d --build`.
-PostgreSQL uses a separate `postgres-data` volume. The existing SQLite volume
-is never migrated or deleted automatically. Create the first admin key with
-`docker compose exec backend python setup_api.py` on a fresh PostgreSQL database.
+To copy data from SQLite into PostgreSQL:
 
-To copy an existing SQLite database, stop the backend and worker so SQLite is
-not being written, back it up, start PostgreSQL and apply Alembic migrations
-to the empty destination. With both database files accessible in a trusted
-one-off environment, run `DATABASE_URL=postgresql+psycopg://... python -m scripts.copy_sqlite_to_postgres /path/to/satellites.db`.
-The destination must be empty and already migrated. The copy includes API keys,
-TLE history and stations and aborts if any target table contains data. Check
-counts and authentication before switching clients. Avoid copying secrets into
-shell history. The SQLite backup remains the rollback source.
+1. Stop applications writing to SQLite and make a backup using SQLite's backup
+   command. Make sure the source has the current schema.
+2. Set `POSTGRES_PASSWORD` to a URL-safe value and start `db`, `redis` and
+   `backend`. The backend applies schema migrations to PostgreSQL.
+3. The destination satellites, TLE and stations tables must be empty. Existing
+   PostgreSQL API keys are preserved. Missing SQLite keys are imported with new
+   IDs. Keys already present in PostgreSQL retain their existing permissions.
+4. Run `docker compose --profile migration run --build --rm migrate-sqlite`.
+   By default the service mounts `./satellites.db` read-only. To choose another
+   snapshot, set `SQLITE_SOURCE` to its path before running the command.
+5. Verify the printed counts and key access, then start the worker and frontend.
+   The SQLite source is not modified and remains your rollback copy.
+
+The copy runs in one transaction. If a target data table is populated, it aborts
+without changing the target. For a manually managed PostgreSQL connection,
+`python -m scripts.copy_sqlite_to_postgres /path/to/satellites.db --preserve-api-keys`
+uses `DATABASE_URL` from the environment. Avoid writing passwords to shell history.
 
 Position calculations use Redis as a shared, short-lived cache in Compose. Keys
 include both TLE lines and the five-second UTC interval. Redis runs on the private
