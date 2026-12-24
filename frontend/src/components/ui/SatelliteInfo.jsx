@@ -1,6 +1,8 @@
+import CameraCoverage from './CameraCoverage';
+import RadioVisibility from './RadioVisibility';
 import './SatelliteInfo.css';
 
-export default function SatelliteInfo({ satellite, onClose }) {
+export default function SatelliteInfo({ satellite, onClose, radio, setRadio, zone, camera, setCamera, footprint }) {
   if (!satellite) return null;
 
   return (
@@ -17,26 +19,26 @@ export default function SatelliteInfo({ satellite, onClose }) {
           <span className="value">{satellite.norad_id}</span>
         </div>
 
-        {satellite.latitude === undefined ? <p>Position unavailable</p> : <>
+        {satellite.latitude === undefined ? <p>Положение неизвестно</p> : <>
         <div className="detail-row">
-          <span className="label">Latitude:</span>
+          <span className="label">Широта</span>
           <span className="value">{satellite.latitude?.toFixed(4)}°</span>
         </div>
 
         <div className="detail-row">
-          <span className="label">Longitude:</span>
+          <span className="label">Долгота</span>
           <span className="value">{satellite.longitude?.toFixed(4)}°</span>
         </div>
 
         <div className="detail-row">
-          <span className="label">Altitude:</span>
-          <span className="value">{satellite.altitude?.toFixed(2)} km</span>
+          <span className="label">Высота</span>
+          <span className="value">{satellite.altitude?.toFixed(2)} км</span>
         </div>
 
         {satellite.velocity && (
           <div className="detail-row">
-            <span className="label">Velocity:</span>
-            <span className="value">{satellite.velocity.toFixed(2)} km/h</span>
+            <span className="label">Скорость</span>
+            <span className="value">{satellite.velocity.toFixed(2)} км/ч</span>
           </div>
         )}
 
@@ -44,11 +46,13 @@ export default function SatelliteInfo({ satellite, onClose }) {
 
         {satellite.type && (
           <div className="detail-row">
-            <span className="label">Type:</span>
+            <span className="label">Тип</span>
             <span className="value">{satellite.type}</span>
           </div>
         )}
       </div>
+      {camera && <CameraCoverage settings={camera} onChange={setCamera} footprint={footprint} />}
+      <RadioVisibility settings={radio} onChange={setRadio} zone={zone} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-const EARTH_RADIUS_KM = 6371;
-const SCALE = 0.0003;
+export const EARTH_RADIUS_KM = 6371;
+export const SCALE = 0.0003;
 
 /**
  * Convert ECEF (Earth-Centered, Earth-Fixed) coordinates to Three.js coordinate system

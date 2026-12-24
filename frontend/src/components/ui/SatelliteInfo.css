@@ -69,3 +69,49 @@
   font-weight: 600;
   color: #00ffff;
 }
+
+.satellite-info {
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  z-index: 6;
+}
+
+.radio-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 14px;
+  accent-color: #42dec6;
+}
+
+.radio-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.radio-toggle input { width: 17px; height: 17px; }
+.radio-panel b { color: #50ffdc; float: right; }
+.radio-panel input[type="range"] { width: 100%; margin-top: 8px; }
+.radio-panel small { color: #b6c8cb; line-height: 1.45; }
+.radio-coordinates { display: flex; gap: 10px; }
+.radio-coordinates label { min-width: 0; }
+.radio-coordinates input {
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px;
+  background: #11242c;
+  border: 1px solid #416069;
+  border-radius: 5px;
+  color: white;
+}
+
+@media (max-width: 600px) {
+  .satellite-info { top: auto; bottom: 10px; max-height: 55dvh; }
+}
+
+.camera-panel { accent-color: #ffad52; }
+.camera-panel b, .camera-panel .radio-toggle { color: #ffbd72; }

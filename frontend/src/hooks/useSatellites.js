@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import { satellitesAPI } from '../api/satellites';
 import { usePolling } from './usePolling';
 
-export function useSatellites() {
+export function useSatellites(selectedIds) {
   const [catalog, setCatalog] = useState([]);
   const [positions, setPositions] = useState(new Map());
   const [loading, setLoading] = useState(true);
@@ -21,8 +21,8 @@ export function useSatellites() {
           all.push(...page);
         } while (page.length === 1000 && !signal.aborted);
         if (!signal.aborted) {
-          setCatalog(all);
-          if (!all.length) setLoading(false);
+          setCatalog([...new Map(all.map(s => [s.norad_id, s])).values()]);
+          setLoading(false);
         }
       } catch (err) {
         if (!signal.aborted) { setError(err.message); setLoading(false); }
@@ -33,14 +33,19 @@ export function useSatellites() {
   }, []);
 
   useEffect(() => {
-    if (!catalog.length) return undefined;
+    setStale(false);
+    if (!catalog.length || !selectedIds.size) {
+      setPositions(new Map());
+      return;
+    }
     const base = new URL(import.meta.env.VITE_API_URL || 'http://localhost:8000', window.location.href);
     base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
     base.pathname = '/api/v1/positions/stream';
     base.search = '';
     base.hash = '';
     const apiKey = import.meta.env.VITE_API_KEY || '';
-    const ids = catalog.map(s => s.norad_id);
+    const ids = catalog.filter(s => selectedIds.has(s.norad_id)).map(s => s.norad_id);
+    if (!ids.length) return undefined;
     let socket;
     let timer;
     let retry = 1000;
@@ -53,6 +58,7 @@ export function useSatellites() {
         socket.send(JSON.stringify({ api_key: apiKey, norad_ids: ids }));
       };
       socket.onmessage = event => {
+        if (stopped) return;
         try {
           const data = JSON.parse(event.data);
           if (!Array.isArray(data.positions) || !Array.isArray(data.norad_ids)) throw new Error('Invalid response');
@@ -87,10 +93,13 @@ export function useSatellites() {
       clearTimeout(timer);
       socket?.close();
     };
-  }, [catalog]);
+  }, [catalog, selectedIds]);
 
-  const satellites = catalog.map(sat => ({ ...sat, ...positions.get(sat.norad_id) }));
-  return { satellites, loading, error, stale };
+  const satellites = useMemo(() => catalog
+    .filter(sat => selectedIds.has(sat.norad_id) && positions.has(sat.norad_id))
+    .map(sat => ({ ...sat, ...positions.get(sat.norad_id) })),
+  [catalog, selectedIds, positions]);
+  return { catalog, satellites, loading, error, stale };
 }
 
 export function useSelectedOrbit(id) {
